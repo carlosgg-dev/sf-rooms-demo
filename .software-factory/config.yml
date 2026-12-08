@@ -1,0 +1,7 @@
+# software-factory configuration of this project. Protected: only the owner changes it.
+
+language: en        # init: language of the project documents
+main_branch: main
+
+removed_gates: {}   # init: each recommended gate the owner removed, with its reason (gates.md)
+

@@ -1,0 +1,16 @@
+# Files that define the rules of this project. A job branch cannot change them.
+# One path per line; a trailing / covers a folder. init adds each gate tool configuration file.
+.software-factory/
+.github/
+scripts/verify.sh
+ARCHITECTURE.md
+CLAUDE.md
+scripts/
+ruff.toml
+mypy.ini
+pytest.ini
+.coveragerc
+setup.cfg
+.importlinter
+tests/internal_errors/
+tests/acceptance/test_features.py

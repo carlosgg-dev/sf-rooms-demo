@@ -1,0 +1,26 @@
+[project]
+name = "rooms-api"
+version = "0.1.0"
+description = "HTTP API to book the meeting rooms of an office"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.2",
+    "uvicorn>=0.56.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "httpx2>=2.18.1",
+    "import-linter>=2.17",
+    "mutmut>=3.10.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-bdd>=9.0.1",
+    "ruff>=0.17.6",
+]

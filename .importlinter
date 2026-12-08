@@ -1,0 +1,18 @@
+[importlinter]
+root_package = rooms_api
+
+[importlinter:contract:layers]
+name = api over services over domain; storage beside services
+type = layers
+layers =
+    rooms_api.api
+    rooms_api.services | rooms_api.storage
+    rooms_api.domain
+
+[importlinter:contract:api-without-storage]
+name = api never imports storage
+type = forbidden
+source_modules =
+    rooms_api.api
+forbidden_modules =
+    rooms_api.storage

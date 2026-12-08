@@ -1,0 +1,16 @@
+target-version = "py314"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[lint]
+# Complexity (C90) is its own gate: see `complexity` in scripts/verify.sh.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PL", "S", "PT", "ASYNC", "DTZ"]
+# Counting return paths is the objective of `complexity`, with its own threshold.
+ignore = ["PLR0911"]
+
+[lint.per-file-ignores]
+# Tests assert with plain `assert` and compare against literal values.
+"tests/**" = ["S101", "PLR2004"]
+
+[lint.mccabe]
+max-complexity = 8

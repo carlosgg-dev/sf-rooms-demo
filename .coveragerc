@@ -1,0 +1,8 @@
+[run]
+branch = True
+source_pkgs = rooms_api
+
+[report]
+fail_under = 90
+show_missing = True
+skip_covered = True

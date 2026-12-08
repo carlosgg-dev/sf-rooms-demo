@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+
+# Tool caches and reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+mutants/
+
+# Local environment
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Each worktree's own database
+data/
+mutmut-run.log
