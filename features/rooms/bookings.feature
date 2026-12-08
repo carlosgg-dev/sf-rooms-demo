@@ -6,6 +6,7 @@ Feature: Bookings
 
   Background:
     Given a room with name "Room A" and capacity 8 exists
+    And the current time is "2027-03-01T08:00:00Z"
 
   Scenario: Book a room for a time slot
     When an integration books "Room A" from "2027-03-01T10:00:00Z" to "2027-03-01T11:00:00Z"

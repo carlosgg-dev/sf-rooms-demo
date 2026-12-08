@@ -76,3 +76,24 @@ def test_reads_a_slot_from_text() -> None:
 def test_compares_the_ends_of_a_slot_once_truncated() -> None:
     with pytest.raises(InvalidTimeSlotError):
         TimeSlot.from_text("2027-03-01T10:00:00.250Z", "2027-03-01T10:00:00.750Z")
+
+
+@pytest.mark.parametrize(
+    ("start_hour", "end_hour"),
+    [(9, 11), (10, 11), (9, 10), (8, 10), (10, 12), (8, 12)],
+)
+def test_slots_that_share_some_time_overlap(start_hour: int, end_hour: int) -> None:
+    other = TimeSlot(start=TEN.replace(hour=9), end=ELEVEN)
+
+    assert TimeSlot(start=TEN.replace(hour=start_hour), end=TEN.replace(hour=end_hour)).overlaps(
+        other
+    )
+
+
+@pytest.mark.parametrize(("start_hour", "end_hour"), [(11, 12), (7, 9), (12, 13), (6, 8)])
+def test_slots_that_share_no_time_do_not_overlap(start_hour: int, end_hour: int) -> None:
+    other = TimeSlot(start=TEN.replace(hour=9), end=ELEVEN)
+
+    assert not TimeSlot(
+        start=TEN.replace(hour=start_hour), end=TEN.replace(hour=end_hour)
+    ).overlaps(other)

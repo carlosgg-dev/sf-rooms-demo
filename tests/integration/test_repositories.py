@@ -1,10 +1,14 @@
 import sqlite3
+import threading
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from rooms_api.domain.bookings import Booking
+from rooms_api.domain.bookings import Booking, BookingNotFoundError, BookingOverlapError
 from rooms_api.domain.rooms import DuplicateRoomNameError, NewRoom, Room
 from rooms_api.domain.times import TimeSlot
 from rooms_api.storage.bookings import SqliteBookingRepository
@@ -17,6 +21,20 @@ def _slot(start_hour: int, end_hour: int) -> TimeSlot:
         start=datetime(2027, 3, 1, start_hour, tzinfo=UTC),
         end=datetime(2027, 3, 1, end_hour, tzinfo=UTC),
     )
+
+
+class _SignallingDatabase(Database):
+    """Signals once a connection runs its first statement after opening."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(path)
+        self.reached = threading.Event()
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        with super().connect() as connection:
+            connection.set_trace_callback(lambda _statement: self.reached.set())
+            yield connection
 
 
 @pytest.fixture
@@ -111,3 +129,113 @@ def test_a_room_id_beyond_the_integer_range_does_not_exist(
     rooms: SqliteRoomRepository, room_id: int
 ) -> None:
     assert not rooms.exists(room_id)
+
+
+def test_rejects_a_booking_that_overlaps_another_of_the_same_room(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    kept = bookings.add(room, _slot(10, 11))
+
+    with pytest.raises(BookingOverlapError):
+        bookings.add(room, _slot(9, 12))
+
+    assert bookings.of_room(room) == [kept]
+
+
+def test_books_the_slot_of_another_room_and_back_to_back_slots(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room_a = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    room_b = rooms.add(NewRoom(name="Room B", capacity=4)).id
+    bookings.add(room_a, _slot(10, 11))
+
+    bookings.add(room_b, _slot(10, 11))
+    bookings.add(room_a, _slot(11, 12))
+    bookings.add(room_a, _slot(9, 10))
+
+    assert len(bookings.of_room(room_a)) == 3
+
+
+def test_checks_the_overlap_after_a_concurrent_booking_is_stored(
+    tmp_path: Path, database: Database, rooms: SqliteRoomRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    signalling = _SignallingDatabase(tmp_path / "rooms.db")
+    bookings = SqliteBookingRepository(signalling)
+    with database.connect() as other, ThreadPoolExecutor(max_workers=1) as pool:
+        other.execute("BEGIN IMMEDIATE")
+        other.execute(
+            "INSERT INTO bookings (room_id, starts_at, ends_at) VALUES (?, ?, ?)",
+            (room, "2027-03-01T10:00:00Z", "2027-03-01T11:00:00Z"),
+        )
+        pending = pool.submit(bookings.add, room, _slot(10, 11))
+        # The trace fires as the concurrent request starts its first statement, before it takes
+        # or waits for a lock, so it reaches the database while the first one still writes.
+        assert signalling.reached.wait(timeout=5)
+        other.commit()
+
+        with pytest.raises(BookingOverlapError):
+            pending.result()
+
+
+def test_finds_a_booking_of_a_room(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    booking = bookings.add(room, _slot(10, 11))
+
+    assert bookings.find(room, booking.id) == booking
+
+
+def test_finds_no_booking_through_another_room_or_an_unknown_id(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room_a = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    room_b = rooms.add(NewRoom(name="Room B", capacity=4)).id
+    booking = bookings.add(room_a, _slot(10, 11))
+
+    assert bookings.find(room_b, booking.id) is None
+    assert bookings.find(room_a, booking.id + 1) is None
+
+
+@pytest.mark.parametrize("booking_id", [2**63, -(2**63) - 1])
+def test_a_booking_id_beyond_the_integer_range_is_not_found(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository, booking_id: int
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+
+    assert bookings.find(room, booking_id) is None
+
+
+def test_removes_only_the_given_booking(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    removed = bookings.add(room, _slot(10, 11))
+    kept = bookings.add(room, _slot(12, 13))
+
+    bookings.remove(removed.id)
+
+    assert bookings.of_room(room) == [kept]
+
+
+def test_never_gives_the_id_of_a_removed_booking_to_a_new_one(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    removed = bookings.add(room, _slot(10, 11))
+    bookings.remove(removed.id)
+
+    assert bookings.add(room, _slot(10, 11)).id != removed.id
+
+
+def test_removing_a_booking_already_removed_finds_none(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    booking = bookings.add(room, _slot(10, 11))
+    bookings.remove(booking.id)
+
+    with pytest.raises(BookingNotFoundError):
+        bookings.remove(booking.id)
