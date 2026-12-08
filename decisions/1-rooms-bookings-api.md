@@ -15,9 +15,10 @@ JSON in and out. Ids are integers assigned by the API.
   `{"detail": "A room with this name already exists"}`.
 - **Capacity:** an integer of at least 1; otherwise `422`.
 - **Times:** ISO-8601 with an explicit UTC offset, `Z` or `+00:00` only (owner's answer, Q2). Any
-  other offset, or none, → `422`. Times are to the second: a time with fractions of a second →
-  `422`. Returned always as `YYYY-MM-DDTHH:MM:SSZ`.
-- **Time slot:** `end` must be after `start`; otherwise `422`.
+  other offset, or none, → `422`. Times are to the second: a time with fractions of a second is
+  accepted and truncated to the second (owner's answer, Q3), so `2027-03-01T10:00:00.000Z` is
+  `2027-03-01T10:00:00Z`. Returned always as `YYYY-MM-DDTHH:MM:SSZ`.
+- **Time slot:** `end` must be after `start`, compared once both are truncated; otherwise `422`.
 - **Unknown room:** `404` `{"detail": "Room not found"}`, both when booking and when listing.
 - **422 body:** the FastAPI validation format (`{"detail": [...]}`); its content is not part of the
   contract.

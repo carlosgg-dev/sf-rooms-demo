@@ -15,8 +15,10 @@ Start the app as `CLAUDE.md` says, on port 8000, over an empty database. Every t
 6. Book `<A>` from `2027-03-01T10:00:00+02:00` to `2027-03-01T11:00:00+02:00` → `422`. Book it from
    `2027-03-01T10:00:00` to `2027-03-01T11:00:00` → `422`. Book it from `2027-03-01T11:00:00Z` to
    `2027-03-01T10:00:00Z` → `422`.
-7. Book room `999999` from `2027-03-01T10:00:00Z` to `2027-03-01T11:00:00Z`
+7. Book `<A>` from `2027-03-01T16:00:00.000Z` to `2027-03-01T17:00:00.750Z`
+   → `201`, with `start` `2027-03-01T16:00:00Z` and `end` `2027-03-01T17:00:00Z`.
+8. Book room `999999` from `2027-03-01T10:00:00Z` to `2027-03-01T11:00:00Z`
    → `404` and `{"detail": "Room not found"}`.
-8. `curl -si localhost:8000/rooms/<A>/bookings`
-   → `200` and exactly the two bookings of steps 4 and 5, the 09:00 one first.
-9. `curl -si localhost:8000/rooms/999999/bookings` → `404` and `{"detail": "Room not found"}`.
+9. `curl -si localhost:8000/rooms/<A>/bookings`
+   → `200` and exactly the three bookings of steps 4, 5 and 7, in the order 09:00, 14:00, 16:00.
+10. `curl -si localhost:8000/rooms/999999/bookings` → `404` and `{"detail": "Room not found"}`.

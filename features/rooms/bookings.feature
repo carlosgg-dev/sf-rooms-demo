@@ -17,6 +17,11 @@ Feature: Bookings
     Then the response status is 201
     And the response holds a booking with an id, the id of "Room A", start "2027-03-01T10:00:00Z" and end "2027-03-01T11:00:00Z"
 
+  Scenario: A time with fractions of a second is accepted and truncated to the second
+    When an integration books "Room A" from "2027-03-01T10:00:00.000Z" to "2027-03-01T11:00:00.750Z"
+    Then the response status is 201
+    And the response holds a booking with an id, the id of "Room A", start "2027-03-01T10:00:00Z" and end "2027-03-01T11:00:00Z"
+
   Scenario Outline: A time that is not explicitly UTC is rejected and books nothing
     When an integration books "Room A" from "<start>" to "<end>"
     Then the response status is 422
