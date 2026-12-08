@@ -104,3 +104,10 @@ def test_stores_times_as_utc_text_to_the_second(
 def test_a_booking_needs_an_existing_room(bookings: SqliteBookingRepository) -> None:
     with pytest.raises(sqlite3.IntegrityError):
         bookings.add(1, _slot(9, 10))
+
+
+@pytest.mark.parametrize("room_id", [2**63, -(2**63) - 1])
+def test_a_room_id_beyond_the_integer_range_does_not_exist(
+    rooms: SqliteRoomRepository, room_id: int
+) -> None:
+    assert not rooms.exists(room_id)

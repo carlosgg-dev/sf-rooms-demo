@@ -39,7 +39,9 @@ def test_rejects_a_time_that_is_not_explicitly_utc(text: str) -> None:
         parse_utc_time(text)
 
 
-@pytest.mark.parametrize("text", ["tomorrow Z", "2027-13-01T10:00:00Z", "2027-03-01Z"])
+@pytest.mark.parametrize(
+    "text", ["tomorrow Z", "2027-13-01T10:00:00Z", "2027-03-01Z", "2027-03-01+00:00"]
+)
 def test_rejects_a_time_that_is_not_iso_8601(text: str) -> None:
     with pytest.raises(InvalidTimeError, match=r"^A time must be ISO-8601$"):
         parse_utc_time(text)

@@ -31,3 +31,16 @@ def test_names_that_differ_only_in_case_share_a_key() -> None:
 
 def test_the_name_key_is_the_case_folded_name() -> None:
     assert NewRoom.create("Straße", 8).name_key == "strasse"
+
+
+def test_accepts_a_name_of_the_maximum_length() -> None:
+    name = "A" * 100
+
+    assert NewRoom.create(f" {name} ", 8).name == name
+
+
+def test_rejects_a_name_longer_than_the_maximum() -> None:
+    with pytest.raises(
+        InvalidRoomError, match=r"^A room name cannot be longer than 100 characters$"
+    ):
+        NewRoom.create("A" * 101, 8)

@@ -1,19 +1,22 @@
-from typing import Self
+from typing import Annotated, Self
 
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict, PrivateAttr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from rooms_api.domain.bookings import Booking
 from rooms_api.domain.rooms import NewRoom, Room
 from rooms_api.domain.times import TimeSlot, format_utc_time
 from rooms_api.services.rooms import RoomService
 
+# The largest integer SQLite stores: a larger one would fail the request with a 500.
+LARGEST_STORED_INTEGER = 2**63 - 1
+
 
 class RoomRequest(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [{"name": "Room A", "capacity": 8}]})
 
     name: str
-    capacity: int
+    capacity: Annotated[int, Field(le=LARGEST_STORED_INTEGER)]
     _room: NewRoom = PrivateAttr()
 
     @model_validator(mode="after")

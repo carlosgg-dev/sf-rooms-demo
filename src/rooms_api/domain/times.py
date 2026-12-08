@@ -20,6 +20,9 @@ def parse_utc_time(text: str) -> datetime:
         moment = datetime.fromisoformat(text)
     except ValueError as error:
         raise InvalidTimeError("A time must be ISO-8601") from error
+    if moment.tzinfo is None:
+        # A date alone, such as 2027-03-01+00:00, parses with no time of day and drops its offset.
+        raise InvalidTimeError("A time must be ISO-8601")
     return moment.replace(microsecond=0)
 
 

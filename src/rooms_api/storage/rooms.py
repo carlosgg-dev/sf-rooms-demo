@@ -22,5 +22,9 @@ class SqliteRoomRepository:
 
     def exists(self, room_id: int) -> bool:
         with self._database.connect() as connection:
-            row = connection.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone()
+            try:
+                row = connection.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone()
+            except OverflowError:
+                # SQLite cannot hold the id, so no room has it.
+                return False
         return row is not None
