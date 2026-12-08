@@ -23,3 +23,6 @@ mutants/
 # Each worktree's own database
 data/
 mutmut-run.log
+
+# Per-session pytest temporary folders
+.tmp/

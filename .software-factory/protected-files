@@ -14,3 +14,4 @@ setup.cfg
 .importlinter
 tests/internal_errors/
 tests/acceptance/test_features.py
+tests/conftest.py
