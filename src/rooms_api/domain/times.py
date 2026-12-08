@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 UTC_SUFFIXES = ("Z", "+00:00")
 
@@ -43,3 +43,11 @@ class TimeSlot:
     @classmethod
     def from_text(cls, start: str, end: str) -> TimeSlot:
         return cls(start=parse_utc_time(start), end=parse_utc_time(end))
+
+    @property
+    def duration(self) -> timedelta:
+        return self.end - self.start
+
+    def overlaps(self, other: TimeSlot) -> bool:
+        """The end of a slot is exclusive: a slot may start exactly when another ends."""
+        return self.start < other.end and other.start < self.end

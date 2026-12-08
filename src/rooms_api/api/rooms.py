@@ -41,9 +41,11 @@ class RoomResponse(BaseModel):
 
 
 class BookingRequest(BaseModel):
+    # Far in the future: a request built from it, such as the internal-errors gate sends, must not
+    # be rejected as a booking in the past.
     model_config = ConfigDict(
         json_schema_extra={
-            "examples": [{"start": "2027-03-01T10:00:00Z", "end": "2027-03-01T11:00:00Z"}]
+            "examples": [{"start": "2099-03-01T10:00:00Z", "end": "2099-03-01T11:00:00Z"}]
         }
     )
 
@@ -91,5 +93,9 @@ def rooms_router(service: RoomService) -> APIRouter:
     @router.get("/{room_id}/bookings")
     def list_bookings(room_id: int) -> list[BookingResponse]:
         return [BookingResponse.of(booking) for booking in service.bookings_of(room_id)]
+
+    @router.delete("/{room_id}/bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def cancel_booking(room_id: int, booking_id: int) -> None:
+        service.cancel(room_id, booking_id)
 
     return router
