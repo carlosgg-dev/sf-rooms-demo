@@ -16,13 +16,17 @@ class RoomRepository(Protocol):
 
 
 class BookingRepository(Protocol):
-    def add(self, room_id: int, slot: TimeSlot) -> Booking: ...
+    def add(self, room_id: int, slot: TimeSlot) -> Booking:
+        """Raises BookingOverlapError when the slot overlaps another booking of the room."""
+        ...
 
     def of_room(self, room_id: int) -> list[Booking]: ...
 
     def find(self, room_id: int, booking_id: int) -> Booking | None: ...
 
-    def remove(self, booking_id: int) -> None: ...
+    def remove(self, booking_id: int) -> None:
+        """Raises BookingNotFoundError when no booking has the id."""
+        ...
 
 
 class RoomService:

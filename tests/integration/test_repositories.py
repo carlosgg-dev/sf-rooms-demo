@@ -1,12 +1,14 @@
 import sqlite3
-import time
+import threading
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from rooms_api.domain.bookings import Booking, BookingOverlapError
+from rooms_api.domain.bookings import Booking, BookingNotFoundError, BookingOverlapError
 from rooms_api.domain.rooms import DuplicateRoomNameError, NewRoom, Room
 from rooms_api.domain.times import TimeSlot
 from rooms_api.storage.bookings import SqliteBookingRepository
@@ -19,6 +21,20 @@ def _slot(start_hour: int, end_hour: int) -> TimeSlot:
         start=datetime(2027, 3, 1, start_hour, tzinfo=UTC),
         end=datetime(2027, 3, 1, end_hour, tzinfo=UTC),
     )
+
+
+class _SignallingDatabase(Database):
+    """Signals once a connection runs its first statement after opening."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(path)
+        self.reached = threading.Event()
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        with super().connect() as connection:
+            connection.set_trace_callback(lambda _statement: self.reached.set())
+            yield connection
 
 
 @pytest.fixture
@@ -142,9 +158,11 @@ def test_books_the_slot_of_another_room_and_back_to_back_slots(
 
 
 def test_checks_the_overlap_after_a_concurrent_booking_is_stored(
-    database: Database, rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+    tmp_path: Path, database: Database, rooms: SqliteRoomRepository
 ) -> None:
     room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    signalling = _SignallingDatabase(tmp_path / "rooms.db")
+    bookings = SqliteBookingRepository(signalling)
     with database.connect() as other, ThreadPoolExecutor(max_workers=1) as pool:
         other.execute("BEGIN IMMEDIATE")
         other.execute(
@@ -152,8 +170,9 @@ def test_checks_the_overlap_after_a_concurrent_booking_is_stored(
             (room, "2027-03-01T10:00:00Z", "2027-03-01T11:00:00Z"),
         )
         pending = pool.submit(bookings.add, room, _slot(10, 11))
-        # Lets the concurrent request reach the database while the first one still writes.
-        time.sleep(0.2)
+        # The trace fires as the concurrent request starts its first statement, before it takes
+        # or waits for a lock, so it reaches the database while the first one still writes.
+        assert signalling.reached.wait(timeout=5)
         other.commit()
 
         with pytest.raises(BookingOverlapError):
@@ -209,3 +228,14 @@ def test_never_gives_the_id_of_a_removed_booking_to_a_new_one(
     bookings.remove(removed.id)
 
     assert bookings.add(room, _slot(10, 11)).id != removed.id
+
+
+def test_removing_a_booking_already_removed_finds_none(
+    rooms: SqliteRoomRepository, bookings: SqliteBookingRepository
+) -> None:
+    room = rooms.add(NewRoom(name="Room A", capacity=8)).id
+    booking = bookings.add(room, _slot(10, 11))
+    bookings.remove(booking.id)
+
+    with pytest.raises(BookingNotFoundError):
+        bookings.remove(booking.id)

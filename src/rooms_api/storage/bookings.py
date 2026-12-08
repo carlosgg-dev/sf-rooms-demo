@@ -1,4 +1,4 @@
-from rooms_api.domain.bookings import Booking, BookingOverlapError
+from rooms_api.domain.bookings import Booking, BookingNotFoundError, BookingOverlapError
 from rooms_api.domain.times import TimeSlot, format_utc_time
 from rooms_api.storage.database import Database
 
@@ -51,5 +51,8 @@ class SqliteBookingRepository:
         return Booking(id=booking_id, room_id=room_id, slot=TimeSlot.from_text(*row))
 
     def remove(self, booking_id: int) -> None:
+        """Deletes the booking unless a concurrent cancellation already deleted it."""
         with self._database.connect() as connection, connection:
-            connection.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
+            deleted = connection.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
+        if deleted.rowcount == 0:
+            raise BookingNotFoundError
