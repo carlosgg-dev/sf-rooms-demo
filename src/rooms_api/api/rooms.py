@@ -1,0 +1,92 @@
+from typing import Self
+
+from fastapi import APIRouter, status
+from pydantic import BaseModel, ConfigDict, PrivateAttr, model_validator
+
+from rooms_api.domain.bookings import Booking
+from rooms_api.domain.rooms import NewRoom, Room
+from rooms_api.domain.times import TimeSlot, format_utc_time
+from rooms_api.services.rooms import RoomService
+
+
+class RoomRequest(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [{"name": "Room A", "capacity": 8}]})
+
+    name: str
+    capacity: int
+    _room: NewRoom = PrivateAttr()
+
+    @model_validator(mode="after")
+    def _apply_room_rules(self) -> Self:
+        # A broken rule raises a ValueError, which FastAPI answers as a 422.
+        self._room = NewRoom.create(self.name, self.capacity)
+        return self
+
+    @property
+    def room(self) -> NewRoom:
+        return self._room
+
+
+class RoomResponse(BaseModel):
+    id: int
+    name: str
+    capacity: int
+
+    @classmethod
+    def of(cls, room: Room) -> RoomResponse:
+        return cls(id=room.id, name=room.name, capacity=room.capacity)
+
+
+class BookingRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"start": "2027-03-01T10:00:00Z", "end": "2027-03-01T11:00:00Z"}]
+        }
+    )
+
+    start: str
+    end: str
+    _slot: TimeSlot = PrivateAttr()
+
+    @model_validator(mode="after")
+    def _apply_slot_rules(self) -> Self:
+        self._slot = TimeSlot.from_text(self.start, self.end)
+        return self
+
+    @property
+    def slot(self) -> TimeSlot:
+        return self._slot
+
+
+class BookingResponse(BaseModel):
+    id: int
+    room_id: int
+    start: str
+    end: str
+
+    @classmethod
+    def of(cls, booking: Booking) -> BookingResponse:
+        return cls(
+            id=booking.id,
+            room_id=booking.room_id,
+            start=format_utc_time(booking.slot.start),
+            end=format_utc_time(booking.slot.end),
+        )
+
+
+def rooms_router(service: RoomService) -> APIRouter:
+    router = APIRouter(prefix="/rooms")
+
+    @router.post("", status_code=status.HTTP_201_CREATED)
+    def create_room(request: RoomRequest) -> RoomResponse:
+        return RoomResponse.of(service.create_room(request.room))
+
+    @router.post("/{room_id}/bookings", status_code=status.HTTP_201_CREATED)
+    def book_room(room_id: int, request: BookingRequest) -> BookingResponse:
+        return BookingResponse.of(service.book(room_id, request.slot))
+
+    @router.get("/{room_id}/bookings")
+    def list_bookings(room_id: int) -> list[BookingResponse]:
+        return [BookingResponse.of(booking) for booking in service.bookings_of(room_id)]
+
+    return router
