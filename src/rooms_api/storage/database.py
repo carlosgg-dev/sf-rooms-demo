@@ -17,4 +17,4 @@ class Database:
 
     def ping(self) -> None:
         with self.connect() as connection:
-            connection.execute("SELECT 1").fetchone()
+            connection.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()
