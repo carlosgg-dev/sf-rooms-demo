@@ -67,6 +67,7 @@ def _break_database(path: Path) -> None:
 def test_every_route_hides_internal_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     database_path = tmp_path / "rooms.db"
     monkeypatch.setenv("DATABASE_PATH", str(database_path))
+    monkeypatch.setenv("BOOKING_EXPIRY_MINUTES", "15")
     app = app_from_env()
 
     with TestClient(app, raise_server_exceptions=False) as client:
