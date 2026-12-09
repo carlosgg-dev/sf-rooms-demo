@@ -44,6 +44,29 @@ Continue on the same app and database, with the room `<A>` of step 1.
     `{"detail": "Room not found"}`.
 17. Book `<A>` for a slot that starts within two minutes:
     `S=$(date -u -v+2M +%Y-%m-%dT%H:%M:00Z); E=$(date -u -v+1H -v+2M +%Y-%m-%dT%H:%M:00Z)`, then
-    POST `{"start": "'$S'", "end": "'$E'"}` → `201`; note its id as `<D>`. Wait until `$S` has
-    passed and `DELETE /rooms/<A>/bookings/<D>` → `409` and
+    POST `{"start": "'$S'", "end": "'$E'"}` → `201`; note its id as `<D>`. Confirm it at once:
+    `curl -si -X POST localhost:8000/rooms/<A>/bookings/<D>/confirmation` → `200`. Wait until `$S`
+    has passed and `DELETE /rooms/<A>/bookings/<D>` → `409` and
     `{"detail": "A booking cannot be cancelled once it has started"}`; the booking is still listed.
+
+## Expiry and confirmation
+
+Stop the app, set `BOOKING_EXPIRY_MINUTES=1` in `.env`, delete `data/rooms.db` and start the app
+again, as `CLAUDE.md` says. Restore the value of `.env` when done.
+
+18. Create a room `{"name": "Room E", "capacity": 4}` and note its id as `<E>`. Book `<E>` from
+    `2030-03-01T10:00:00Z` to `2030-03-01T11:00:00Z` → `201`, with `"confirmed": false` and
+    `expires_at` one minute after now, to the second. Note its id as `<F>`.
+19. Book `<E>` from `2030-03-01T12:00:00Z` to `2030-03-01T13:00:00Z` → `201`; note its id as `<G>`.
+    `curl -si -X POST localhost:8000/rooms/<E>/bookings/<G>/confirmation` → `200`, with
+    `"confirmed": true` and `"expires_at": null`. Repeat it → `200` and the same body.
+20. `curl -si -X POST localhost:8000/rooms/999999/bookings/<G>/confirmation` → `404` and
+    `{"detail": "Room not found"}`.
+21. Wait until the `expires_at` of step 18 has passed. List the bookings of `<E>` → `200` and only the
+    booking `<G>`. Confirm `<F>` → `404` and `{"detail": "Booking not found"}`;
+    `DELETE /rooms/<E>/bookings/<F>` → the same `404`.
+22. Book `<E>` again from `2030-03-01T10:00:00Z` to `2030-03-01T11:00:00Z`, the slot `<F>` held
+    → `201`.
+23. Book `<E>` for a slot that starts within the next 30 seconds, for example
+    `S=$(date -u -v+30S +%Y-%m-%dT%H:%M:%SZ); E=$(date -u -v+1H +%Y-%m-%dT%H:%M:%SZ)` → `201`, with
+    `expires_at` equal to `$S`. Wait until `$S` has passed: the booking is no longer listed.
