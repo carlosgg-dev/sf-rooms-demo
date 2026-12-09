@@ -39,6 +39,7 @@ project_gates() {
   run_gate unit 'rm -f .coverage .coverage.* && uv run coverage run -m pytest tests/unit'
   run_gate integration 'uv run coverage run --append -m pytest tests/integration'
   run_gate internal-errors 'uv run coverage run --append -m pytest tests/internal_errors'
+  run_gate no-server-errors 'uv run coverage run --append -m pytest tests/no_server_errors'
   # Exit code 5 is "no test collected": the project has no scenario until its first issue.
   run_gate acceptance 'uv run coverage run --append -m pytest tests/acceptance; code=$?; [ $code -eq 0 ] || [ $code -eq 5 ]'
   run_gate coverage 'uv run coverage report'
