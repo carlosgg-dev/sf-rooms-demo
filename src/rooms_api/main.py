@@ -16,8 +16,16 @@ def system_clock() -> datetime:
 
 
 def app_from_env(clock: Clock = system_clock) -> FastAPI:
-    settings = Settings.from_env(os.environ)
+    return app_from_settings(Settings.from_env(os.environ), clock)
+
+
+def app_from_settings(settings: Settings, clock: Clock) -> FastAPI:
     database = Database(settings.database_path)
     database.create_schema()
-    rooms = RoomService(SqliteRoomRepository(database), SqliteBookingRepository(database), clock)
+    rooms = RoomService(
+        SqliteRoomRepository(database),
+        SqliteBookingRepository(database),
+        clock,
+        settings.booking_expiry,
+    )
     return create_app(check_database=database.ping, rooms=rooms)

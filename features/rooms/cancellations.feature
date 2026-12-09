@@ -29,8 +29,10 @@ Feature: Cancellations
       | start                | end                  |
       | 2027-03-01T12:00:00Z | 2027-03-01T13:00:00Z |
 
-  Scenario Outline: A booking that has started cannot be cancelled and is kept
-    Given the current time is "<now>"
+  @issue-3
+  Scenario Outline: A confirmed booking that has started cannot be cancelled and is kept
+    Given the booking of "Room A" from "2027-03-01T10:00:00Z" to "2027-03-01T11:00:00Z" is confirmed
+    And the current time is "<now>"
     When an integration cancels the booking of "Room A" from "2027-03-01T10:00:00Z" to "2027-03-01T11:00:00Z"
     Then the response status is 409
     And the response detail is "A booking cannot be cancelled once it has started"

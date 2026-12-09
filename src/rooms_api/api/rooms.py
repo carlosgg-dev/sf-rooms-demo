@@ -68,6 +68,8 @@ class BookingResponse(BaseModel):
     room_id: int
     start: str
     end: str
+    confirmed: bool
+    expires_at: str | None
 
     @classmethod
     def of(cls, booking: Booking) -> BookingResponse:
@@ -76,6 +78,8 @@ class BookingResponse(BaseModel):
             room_id=booking.room_id,
             start=format_utc_time(booking.slot.start),
             end=format_utc_time(booking.slot.end),
+            confirmed=booking.confirmed,
+            expires_at=None if booking.expires_at is None else format_utc_time(booking.expires_at),
         )
 
 
@@ -93,6 +97,10 @@ def rooms_router(service: RoomService) -> APIRouter:
     @router.get("/{room_id}/bookings")
     def list_bookings(room_id: int) -> list[BookingResponse]:
         return [BookingResponse.of(booking) for booking in service.bookings_of(room_id)]
+
+    @router.post("/{room_id}/bookings/{booking_id}/confirmation")
+    def confirm_booking(room_id: int, booking_id: int) -> BookingResponse:
+        return BookingResponse.of(service.confirm(room_id, booking_id))
 
     @router.delete("/{room_id}/bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
     def cancel_booking(room_id: int, booking_id: int) -> None:
