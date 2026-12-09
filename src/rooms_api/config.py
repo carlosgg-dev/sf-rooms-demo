@@ -21,15 +21,23 @@ def _required(env: Mapping[str, str], name: str) -> str:
     return value
 
 
+_LONGEST_MINUTES = timedelta.max // timedelta(minutes=1)
+
+
 def _minutes(env: Mapping[str, str], name: str) -> timedelta:
     value = _required(env, name)
-    if not value.isdecimal() or int(value) < 1:
+    if not value.isdecimal():
         raise InvalidSettingError(name, "a whole number of at least 1")
-    try:
-        return timedelta(minutes=int(value))
-    except OverflowError:
-        # Longer than any duration: a booking made with it already expires at the latest time.
-        return timedelta.max
+    # Digit by digit, because int() refuses strings of more than 4300 digits.
+    minutes = 0
+    for digit in value:
+        minutes = minutes * 10 + int(digit)
+        if minutes > _LONGEST_MINUTES:
+            # Longer than any duration: a booking made with it already expires at the latest time.
+            return timedelta.max
+    if minutes < 1:
+        raise InvalidSettingError(name, "a whole number of at least 1")
+    return timedelta(minutes=minutes)
 
 
 @dataclass(frozen=True)
