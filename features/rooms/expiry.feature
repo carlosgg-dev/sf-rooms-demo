@@ -82,7 +82,7 @@ Feature: Booking expiry and confirmation
     And the current time is "2027-03-01T12:00:00Z"
     When an integration books "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
     Then the response status is 201
-    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:00:00Z"
+    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:15:00Z"
 
   Scenario: A booking that starts when it is made expires the set minutes after it is made
     Given the current time is "2027-03-01T12:00:00Z"
