@@ -18,6 +18,7 @@ def _fixed_clock() -> datetime:
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "rooms.db"))
+    monkeypatch.setenv("BOOKING_EXPIRY_MINUTES", "15")
     return TestClient(app_from_env(clock=_fixed_clock))
 
 
