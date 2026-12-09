@@ -15,3 +15,4 @@ setup.cfg
 tests/internal_errors/
 tests/acceptance/test_features.py
 tests/conftest.py
+tests/no_server_errors/

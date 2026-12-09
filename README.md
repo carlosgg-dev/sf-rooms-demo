@@ -42,6 +42,7 @@ uv run pytest                 # only the tests
 | `architecture` | import-linter | `api → services → domain`, `storage → domain`; `api` never imports `storage` |
 | `unit`, `integration` | pytest | `tests/unit`; `tests/integration` against a real SQLite file |
 | `internal-errors` | pytest | Every route answers only a generic 500 when the database fails |
+| `no-server-errors` | schemathesis | No request the OpenAPI schema allows answers a 5xx on a healthy database |
 | `acceptance` | pytest-bdd | Every Gherkin scenario in `features/`, through the HTTP API |
 | `coverage` | coverage.py | 90 % of lines and branches of `src/rooms_api` |
 | `mutation` | mutmut | Every mutant of the changed code killed; the whole project with `--final` |
