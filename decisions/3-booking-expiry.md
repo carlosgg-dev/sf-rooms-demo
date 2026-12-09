@@ -8,9 +8,13 @@ still holds unless this file says otherwise.
 - **Expiry time (owner's answers, Q1 and Q2):** a new booking is unconfirmed. Its expiry time is
   whichever comes first: its creation time plus the minutes of `BOOKING_EXPIRY_MINUTES`, or its
   `start`. The creation time is the current time of the clock when the booking is accepted.
+- **Booking that starts when it is made (owner's answer, Q5):** a booking whose `start` equals its
+  creation time (accepted with `201` under #2) expires at its creation time plus the minutes of
+  `BOOKING_EXPIRY_MINUTES`: the cap at its `start` does not apply to it. It holds its slot and can
+  be confirmed until then, although it has already started. A `start` even one second after the
+  creation time keeps the cap.
 - **Expired:** an unconfirmed booking is expired from its expiry time on: at that exact second it is
-  already expired. A booking accepted with a `start` equal to the current time is therefore expired
-  at once.
+  already expired.
 - **Expired booking (owner's answer, Q3):** treated as removed, like a cancelled one. It leaves the
   list of its room, frees its time slot for any new booking, and confirming or cancelling it →
   `404` `{"detail": "Booking not found"}`.
@@ -32,8 +36,9 @@ still holds unless this file says otherwise.
   booking is unconfirmed, and `null` once it is confirmed.
 - **Order of the checks when confirming:** the room (`404` `{"detail": "Room not found"}`) before the
   booking (`404` `{"detail": "Booking not found"}`), as when cancelling.
-- **Cancelling:** unchanged for a booking that is not expired. An unconfirmed booking can no longer
-  reach its `start`, so the `409` of a started booking now applies only to a confirmed one.
+- **Cancelling:** unchanged for a booking that is not expired. The `409` of a started booking
+  applies to a confirmed booking and to an unconfirmed one that started when it was made: no other
+  unconfirmed booking reaches its `start`.
 - **Invalid ids in the path:** as in #2, `422` as FastAPI answers it.
 
 Reason: the integration needs to know, from the booking it just made, until when it may confirm it,

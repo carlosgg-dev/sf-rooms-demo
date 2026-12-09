@@ -70,3 +70,8 @@ again, as `CLAUDE.md` says. Restore the value of `.env` when done.
 23. Book `<E>` for a slot that starts within the next 30 seconds, for example
     `S=$(date -u -v+30S +%Y-%m-%dT%H:%M:%SZ); E=$(date -u -v+1H +%Y-%m-%dT%H:%M:%SZ)` → `201`, with
     `expires_at` equal to `$S`. Wait until `$S` has passed: the booking is no longer listed.
+24. Book `<E>` from now, in one command line so the second does not change:
+    `S=$(date -u +%Y-%m-%dT%H:%M:%SZ); E=$(date -u -v+1H +%Y-%m-%dT%H:%M:%SZ)`, then POST
+    `{"start": "'$S'", "end": "'$E'"}` → `201`, with `expires_at` one minute after `$S`; note its id
+    as `<H>` (a `422` means the second changed before the request: repeat). Within that minute,
+    confirm `<H>` → `200`, with `"confirmed": true`; it is still listed after its `expires_at`.

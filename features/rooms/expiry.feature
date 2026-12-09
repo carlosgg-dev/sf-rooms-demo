@@ -3,7 +3,7 @@
 Feature: Booking expiry and confirmation
   A new booking is unconfirmed. The office's internal integrations confirm it before it expires. An
   unconfirmed booking expires a number of minutes after it is created, a number set in `.env`, or at
-  its start if that comes first. An expired booking is removed, like a cancelled one: it leaves the
+  its start if that comes first, unless it starts when it is created. An expired booking is removed, like a cancelled one: it leaves the
   list of bookings of its room and frees its time slot. A confirmed booking never expires.
   All times are UTC. In a table of bookings, an empty expires_at means the booking has none.
 
@@ -83,6 +83,28 @@ Feature: Booking expiry and confirmation
     When an integration books "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
     Then the response status is 201
     And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:00:00Z"
+
+  Scenario: A booking that starts when it is made expires the set minutes after it is made
+    Given the current time is "2027-03-01T12:00:00Z"
+    When an integration books "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    Then the response status is 201
+    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:15:00Z"
+
+  Scenario: A booking that starts when it is made can be confirmed after its start
+    Given the current time is "2027-03-01T12:00:00Z"
+    And "Room A" is booked from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    And the current time is "2027-03-01T12:14:59Z"
+    When an integration confirms the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    Then the response status is 200
+    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", confirmed
+
+  Scenario: A booking that starts when it is made and is not confirmed expires and frees its time slot
+    Given the current time is "2027-03-01T12:00:00Z"
+    And "Room A" is booked from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    And the current time is "2027-03-01T12:15:00Z"
+    When an integration books "Room A" from "2027-03-01T12:15:00Z" to "2027-03-01T13:00:00Z"
+    Then the response status is 201
+    And the response holds the booking of "Room A" from "2027-03-01T12:15:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:30:00Z"
 
   Scenario: Confirming an expired booking is rejected
     Given the current time is "2027-03-01T08:15:00Z"
