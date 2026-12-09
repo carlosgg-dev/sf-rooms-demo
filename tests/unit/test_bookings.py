@@ -81,6 +81,18 @@ def test_a_new_booking_that_starts_when_it_is_made_expires_the_set_minutes_after
     assert _expiry_time(TEN, TEN) == TEN + EXPIRY
 
 
+def _expiry_time_of_longest_expiry(start: datetime) -> datetime:
+    return NewBooking.create(7, _slot(start, timedelta(hours=1)), TEN, timedelta.max).expires_at
+
+
+def test_a_new_booking_expires_at_the_latest_time_if_its_expiry_reaches_past_it() -> None:
+    assert _expiry_time_of_longest_expiry(TEN) == datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
+
+
+def test_a_new_booking_with_an_expiry_past_the_latest_time_expires_at_its_start() -> None:
+    assert _expiry_time_of_longest_expiry(TEN + SECOND) == TEN + SECOND
+
+
 @pytest.mark.parametrize(
     ("expires_at", "confirmed"), [(None, True), (TEN, False)], ids=["no expiry", "expiry"]
 )

@@ -23,6 +23,12 @@ def test_reads_a_booking_expiry_of_a_whole_number_of_minutes(value: str) -> None
     assert settings.booking_expiry == timedelta(minutes=int(value))
 
 
+def test_reads_a_booking_expiry_longer_than_any_duration_as_the_longest_one() -> None:
+    settings = Settings.from_env({**VALID, "BOOKING_EXPIRY_MINUTES": "2000000000000"})
+
+    assert settings.booking_expiry == timedelta.max
+
+
 @pytest.mark.parametrize("value", ["", "   "])
 def test_rejects_a_missing_database_path(value: str) -> None:
     with pytest.raises(MissingSettingError, match=r"^Missing required setting: DATABASE_PATH$"):

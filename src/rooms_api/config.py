@@ -25,7 +25,11 @@ def _minutes(env: Mapping[str, str], name: str) -> timedelta:
     value = _required(env, name)
     if not value.isdecimal() or int(value) < 1:
         raise InvalidSettingError(name, "a whole number of at least 1")
-    return timedelta(minutes=int(value))
+    try:
+        return timedelta(minutes=int(value))
+    except OverflowError:
+        # Longer than any duration: a booking made with it already expires at the latest time.
+        return timedelta.max
 
 
 @dataclass(frozen=True)

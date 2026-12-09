@@ -19,7 +19,10 @@ class BookingRepository(Protocol):
     """Every method treats a booking expired at `now` as absent."""
 
     def add(self, booking: NewBooking, now: datetime) -> Booking:
-        """Raises BookingOverlapError when the slot overlaps another booking of the room."""
+        """Raises BookingOverlapError when the slot overlaps another booking of the room.
+
+        Deletes the bookings of the room expired at `now`: the one method that removes them.
+        """
         ...
 
     def of_room(self, room_id: int, now: datetime) -> list[Booking]: ...

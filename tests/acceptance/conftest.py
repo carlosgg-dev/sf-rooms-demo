@@ -13,6 +13,7 @@ from rooms_api.main import app_from_settings
 
 FEATURES = Path(__file__).parents[2] / "features"
 ISSUE_TAG = re.compile(r"@(issue-\d+)\b")
+UTC_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 
 type RoomIds = dict[str, int]
 type BookingAction = Callable[[TestClient, int, int], httpx2.Response]
@@ -306,10 +307,15 @@ def response_holds_booking(
 ) -> None:
     booking = response.json()
     assert isinstance(booking["id"], int)
-    assert {key: booking[key] for key in ("room_id", "start", "end")} == {
+    # Its expiry time is checked by the scenarios of expiry, which set the clock and the expiry.
+    assert UTC_TIME.fullmatch(booking["expires_at"])
+    assert booking == {
+        "id": booking["id"],
         "room_id": room_ids[name],
         "start": start,
         "end": end,
+        "confirmed": False,
+        "expires_at": booking["expires_at"],
     }
 
 
