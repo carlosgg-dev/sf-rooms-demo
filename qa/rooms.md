@@ -73,5 +73,6 @@ again, as `CLAUDE.md` says. Restore the value of `.env` when done.
 24. Book `<E>` from now, in one command line so the second does not change:
     `S=$(date -u +%Y-%m-%dT%H:%M:%SZ); E=$(date -u -v+1H +%Y-%m-%dT%H:%M:%SZ)`, then POST
     `{"start": "'$S'", "end": "'$E'"}` → `201`, with `expires_at` one minute after `$S`; note its id
-    as `<H>` (a `422` means the second changed before the request: repeat). Within that minute,
+    as `<H>`. The app clock has fractions of a second, and the booking is still accepted within its
+    start second; a `422` only means the second changed before the request: repeat. Within that minute,
     confirm `<H>` → `200`, with `"confirmed": true`; it is still listed after its `expires_at`.

@@ -5,6 +5,11 @@ still holds unless this file says otherwise.
 
 ## Rules
 
+- **Current time to the second:** the current time is truncated to the second, as every time of #1
+  is, before any use in #2 and #3: the check of a `start` in the past, the cancellation window, the
+  creation time, the comparison of `start` with the creation time, the expiry time and whether a
+  booking is expired. At `12:00:00.400` the current time is `12:00:00`: a booking from `12:00:00`
+  starts at the current time and is accepted, and it starts when it is made.
 - **Expiry time (owner's answers, Q1 and Q2):** a new booking is unconfirmed. Its expiry time is
   whichever comes first: its creation time plus the minutes of `BOOKING_EXPIRY_MINUTES`, or its
   `start`. The creation time is the current time of the clock when the booking is accepted.
@@ -22,6 +27,10 @@ still holds unless this file says otherwise.
   A confirmed booking never expires; it is kept until it is cancelled, under the rules of #2.
 - **Confirming twice:** confirming a booking already confirmed answers `200` with the booking, as
   the first time, and changes nothing. A retried confirmation is then safe.
+
+Reason for the current time to the second: `start` is truncated (#1) and the system clock returns
+fractions of a second, so an untruncated comparison would reject almost every booking that starts
+at the current second, against the owner's answer Q3 of #2 and Q5 of #3.
 
 ## API contract
 
@@ -63,7 +72,9 @@ not set.
 
 The step `unconfirmed bookings expire <N> minutes after they are created` sets the expiry of the app
 the scenario builds, without an environment variable, as the clock of #2 does. A scenario that does
-not use it runs with 15 minutes; none of those moves the clock past an expiry.
+not use it runs with 15 minutes; none of those moves the clock past an expiry. The step
+`the current time is "<time>"` of #2 also takes a time with fractions of a second, as the clock of
+the running app returns it.
 
 ## Data model
 

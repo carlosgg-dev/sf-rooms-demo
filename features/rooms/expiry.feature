@@ -90,6 +90,23 @@ Feature: Booking expiry and confirmation
     Then the response status is 201
     And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:15:00Z"
 
+  Scenario Outline: The current time counts to the second, so a booking made within its start second starts when it is made
+    Given the current time is "<now>"
+    When an integration books "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    Then the response status is 201
+    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T12:15:00Z"
+
+    Examples:
+      | now                      |
+      | 2027-03-01T12:00:00.400Z |
+      | 2027-03-01T12:00:00.999Z |
+
+  Scenario: A booking made at a fraction of a second expires the set minutes after that second
+    Given the current time is "2027-03-01T08:00:00.700Z"
+    When an integration books "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
+    Then the response status is 201
+    And the response holds the booking of "Room A" from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z", unconfirmed and expiring at "2027-03-01T08:15:00Z"
+
   Scenario: A booking that starts when it is made can be confirmed after its start
     Given the current time is "2027-03-01T12:00:00Z"
     And "Room A" is booked from "2027-03-01T12:00:00Z" to "2027-03-01T13:00:00Z"
